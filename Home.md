@@ -572,3 +572,168 @@ Keep closer to current structure but split the mega-sections:
 4. **Review table of contents** structure
 
 ---
+## Cross-Reference Impact Analysis
+
+### Sections Most Frequently Referenced
+
+Based on analysis, these Design.xml sections are likely referenced from other chapters:
+
+1. **`heading-styles`** - Referenced from Grammar, Language
+2. **`documenting-command-syntax`** - Referenced from Translation, Resources
+3. **`nonbreaking-spaces`** - Referenced from Language, A.xml (dictionary)
+4. **`product-names`** - Referenced from Language, B.xml, P.xml
+5. **`abbreviations-correctly`** - Referenced from Grammar
+
+### Maintaining Cross-Reference Integrity
+
+**Strategy**: Keep all section IDs unchanged during migration.
+
+**Example**: Even though "documenting-command-syntax" moves from Design.xml to Documenting_Commands.xml, its `id="documenting-command-syntax"` remains the same.
+
+**DocBook XRef Behavior**: `<xref linkend="documenting-command-syntax"/>` will still resolve correctly regardless of which chapter file contains it, as long as the ID is unique across the entire book.
+
+**Verification Command**:
+```bash
+# Find all cross-references to Design.xml section IDs
+grep -rn 'linkend="heading-styles\|documenting-command-syntax\|nonbreaking-spaces"' en-US/*.xml
+```
+
+---
+
+## Recommended Chapter Titles
+
+If implementing Option A (Five Chapters), here are the recommended new chapter titles and IDs:
+
+| New Chapter File | Chapter ID | Chapter Title | Estimated Size |
+|------------------|------------|---------------|----------------|
+| `Document_Design.xml` | `document-design` | Document Structure and Design | 420 lines |
+| `Documenting_UI.xml` | `documenting-ui` | Documenting User Interfaces | 120 lines |
+| `Documenting_Commands.xml` | `documenting-commands` | Documenting Commands and Code | 425 lines |
+| `Naming_Conventions.xml` | `naming-conventions` | Naming Conventions and Standards | 430 lines |
+| `Formatting_Standards.xml` | `formatting-standards` | Formatting and Typography | 495 lines |
+
+**Total**: ~1,890 lines (current Design.xml is 1,666 lines + Book_Design.xml 160 lines = 1,826 lines)
+
+*(Slight increase due to added chapter introductions and section spacing)*
+
+---
+
+## Part I Reorganized Table of Contents (Proposed)
+
+After reorganization, Part I would include:
+
+```xml
+<part id="part-Writing_Style_Guide" label="I">
+    <title>Writing Style Guide</title>
+    
+    <xi:include href="Objectives.xml" />
+    <xi:include href="Grammar.xml" />
+    <xi:include href="Punctuation.xml" />  <!-- PROMOTED from within Grammar -->
+    <xi:include href="Document_Design.xml" />  <!-- WAS Book_Design.xml -->
+    <xi:include href="Documenting_UI.xml" />  <!-- EXTRACTED from Design.xml -->
+    <xi:include href="Documenting_Commands.xml" />  <!-- EXTRACTED from Design.xml -->
+    <xi:include href="Naming_Conventions.xml" />  <!-- EXTRACTED from Design.xml -->
+    <xi:include href="Formatting_Standards.xml" />  <!-- EXTRACTED from Design.xml -->
+    <xi:include href="Language.xml" />
+    <xi:include href="Translation.xml" />
+    <xi:include href="Cross_references.xml" />
+    <xi:include href="Resources.xml" />
+</part>
+```
+
+**Result**: 
+- **Was 7 chapters** (with oversized Design.xml)
+- **Now 12 chapters** (all <200 lines except Punctuation at 310)
+
+---
+
+## Benefits of Reorganization
+
+### 1. **Improved Discoverability**
+- Users looking for "how to document sudo commands" no longer need to navigate through "Documenting the User Interface"
+- Command-line and GUI documentation are cleanly separated
+- Table of contents is more descriptive
+
+### 2. **Better Maintainability**
+- Smaller, focused files are easier to edit
+- Less risk of merge conflicts in version control
+- Easier to assign ownership/review of specific topics
+
+### 3. **Semantic Coherence**
+- Each chapter has a single, clear focus
+- No more "catch-all" chapters
+- Hierarchies make logical sense
+
+### 4. **Easier Cross-Referencing**
+- Clear chapter titles help users understand what `<xref>` will link to
+- Less deeply nested sections (currently up to 3 levels deep)
+
+### 5. **Translation Efficiency**
+- Smaller files are easier to manage in translation workflows
+- Less context switching for translators
+
+---
+
+## Risks and Mitigation
+
+### Risk 1: Breaking Cross-References
+
+**Mitigation**: 
+- Keep all section IDs unchanged
+- Test with Publican build before/after
+- Grep for all linkend attributes referencing Design.xml sections
+
+### Risk 2: Disruption to Contributors
+
+**Mitigation**:
+- Document the reorganization in a CHANGES.md file
+- Update CLAUDE.md with new file structure
+- Create a migration guide showing old section → new chapter mapping
+
+### Risk 3: Inconsistent Chapter Sizes
+
+**Reality Check**:
+- Grammar.xml: 1,107 lines (35K)
+- Punctuation.xml: 310 lines (31K)
+- Language.xml: 510 lines (51K)
+- Translation.xml: 240 lines (24K)
+
+Proposed chapters (120-495 lines) are well within established norms.
+
+---
+
+## Alternative: Minimal Disruption Approach
+
+If full reorganization is too disruptive, consider these **quick wins**:
+
+### Quick Win 1: Extract Just "Documenting Commands"
+- Create `Documenting_Commands.xml` with lines 282-707 of Design.xml
+- Reduces Design.xml from 1,666 to ~1,240 lines
+- Minimal cross-reference impact
+
+### Quick Win 2: Promote Book_Design.xml to Chapter
+- Change root element from `<section>` to `<chapter>`
+- Include at Part I level
+- Zero content migration needed
+
+### Quick Win 3: Rename Design.xml
+- Rename to `Formatting_and_Conventions.xml`
+- Better reflects actual content
+- No structural changes needed
+
+---
+
+## Conclusion
+
+The Design.xml chapter suffers from **topic creep** and **semantic incoherence**. The "Documenting the User Interface" section alone demonstrates the problem: it contains command-line syntax (50%), security best practices (17%), and actual UI documentation (33%).
+
+**Recommended Action**: Implement **Option A (Five Focused Chapters)** to create:
+1. Document Structure and Design
+2. Documenting User Interfaces
+3. Documenting Commands and Code
+4. Naming Conventions and Standards
+5. Formatting and Typography
+
+This reorganization aligns with the guide's own advice: *"Use titles that represent the content"* and *"Focus on the task at hand."*
+
+**Next Step**: Create a detailed migration plan with section-by-section mapping and cross-reference verification checklist.
